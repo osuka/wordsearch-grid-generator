@@ -1,0 +1,64 @@
+
+All files in utf-8
+
+eowl (http://diginoodles.com/projects/eowl)
+  this is list of all english words, it is very extensive
+  IT IS NOT CURRENTLY IN USE
+
+EN_missing_eowl.txt
+  this is a list of all the words that exist in eowl but not in our lists
+  IT IS NOT CURRENTLY IN USE
+
+EN_common_manual.txt
+  Manually added ones (by me, from errors, comments)
+
+EN_common.txt
+  list of common words in the english language (from... wikipedia?? lost reference)
+
+EN_all.txt
+  Combines
+     corncob_lowercase.txt http://www.mieliestronk.com/wordlist.html
+     EN_hard.txt
+     EN_common.txt ???
+  Mieliestronk's list of more than
+  58 000 English words
+THIS list was compiled by merging different word-lists. The British spelling was preferred and American versions deleted. We have used it in crossword compiling (together with a programme) with much success. A few word groups (e.g. RUN_OF_THE_MILL, written RUNOFTHEMILL) are therefore also included. In all hyphenated words the hyphen was deleted to form one word.
+  cat EN_common*.txt EN_hard*.txt corncob_lowercase.txt|grep -v -- -|grep -v -- ' '|dos2unix|sort|uniq >EN_all.txt
+
+
+EN_hard.txt
+  https://www.vocabulary.com/lists/191545#view=list
+  300 Most Difficult SAT Words 
+  Hardest out of the 1000 most common SAT words. Knowing all of these is the safest way to guarantee a good mark in the critical reading and writing sections.
+  +
+  https://www.vocabulary.com/lists/52473
+  The Vocabulary.com Top 1000
+  The top 1,000 vocabulary words have been carefully chosen to represent difficult but common words that appear in everyday academic and business writing. These words are also the most likely to appear on the SAT, ACT, GRE, and ToEFL. 
+
+
+ES_all.txt lemario-general-del-espanol.txt from https://github.com/olea/lemarios (public domain)
+  Removing all words that contain a '-' symbol
+  cat 787-comunes.txt 500-mas-comunes.txt ES_common.txt lemario-general-del-espanol.txt mas-frecuentes*|grep -v -- -|grep -v -- ' '|sort|uniq >ES_all.txt
+
+ES_common.txt:
+   cat 787-comunes.txt 500-mas-comunes.txt mas-frecuentes-1.txt mas-frecuentes-2.txt mas-frecuentes-3.txt mas-frecuentes-4.txt mas-frecuentes-5.txt mas-frecuentes-6.txt |grep -v -- -|grep -v -- ' '|sort|uniq >ES_common.txt 
+
+ES_hard.txt:
+   cat mas-frecuentes-11.txt mas-frecuentes-12.txt |grep -v -- -|grep -v -- ' '|sort|uniq >ES_hard.txt 
+
+External Sources (Spanish):
+
+778-comunes: origen desconocido (creo que fue un loop sobre textos)
+500-mas-comunes.txt: https://www.clarin.com/sociedad/palabras-mas-usadas-espanol-comunes-frecuentes-diccionario-real_academia_espanola_0_ByLqjSFvmg.html
+mas-frecuentes-1.txt: lista de palabras mas frecuentes, separadas por frecuencia en grupos de mil, https://es.wiktionary.org/wiki/Ap%C3%A9ndice:Palabras_m%C3%A1s_frecuentes_del_espa%C3%B1ol
+mas-frecuentes-2.txt: 1000-2000 palabras mas comunes
+mas-frecuentes-3.txt: 2000-3000 palabras mas comunes
+mas-frecuentes-4.txt: 3000-4000 palabras mas comunes
+mas-frecuentes-5.txt: 4000-5000 palabras mas comunes
+mas-frecuentes-6.txt: 5000-6000 palabras mas comunes
+mas-frecuentes-7.txt: 6000-7000 palabras mas comunes
+mas-frecuentes-8.txt: 7000-8000 palabras mas comunes
+mas-frecuentes-9.txt: 8000-90000 palabras mas comunes
+mas-frecuentes-10.txt: 9000-10000 palabras mas comunes
+mas-frecuentes-11.txt: 10000-15000 palabras mas comunes
+mas-frecuentes-12.txt: 15000-20000 palabras mas comunes

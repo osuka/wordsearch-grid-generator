@@ -1,0 +1,32 @@
+{
+  "name": "wordsearch-grid-generator",
+  "version": "1.0.1",
+  "description": "board management",
+  "type": "module",
+  "devDependencies": {
+    "@eslint/css": "^0.14.1",
+    "@eslint/js": "^9.39.1",
+    "@eslint/json": "^0.14.0",
+    "@eslint/markdown": "^7.5.1",
+    "@types/node": "^24.10.1",
+    "@types/unidecode": "^1.1.0",
+    "bloomfilter.js": "./lib/bloomfilter.js",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
+    "typescript": "^5.9.3",
+    "unidecode": "^1.1.0"
+  },
+  "scripts": {
+    "info": "echo 'npm as a build tool'",
+    "build": "rm -rf generated dist && mkdir generated && tsc",
+    "compile": "tsc",
+    "boards": "npm run compile && node ./dist/src/generate-boards.js",
+    "packwords": "npm run compile && node ./dist/src/generate-compact-wordlists.js",
+    "packbloom": "npm run compile && node ./dist/src/generate-bloom.js",
+    "packtrie": "npm run compile && node ./dist/src/generate-trie.js",
+    "packregex": "npm run compile && node ./dist/src/generate-regex.js"
+  },
+  "dependencies": {
+    "compact-prefix-tree": "^2.0.2"
+  }
+}
