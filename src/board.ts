@@ -1,108 +1,105 @@
-export interface Increment {
-  dy: number;
-  dx: number;
-  c: string;
-}
+import type { Increment, Iteration } from './types.js';
 
-export interface Iteration {
-  row: number;
-  col: number;
-  dy: number;
-  dx: number;
-  len: number;
-  c: string;
-}
-
-// possible directions
-const increments: Increment[] = [
+// Possible directions for word placement
+const INCREMENTS: readonly Increment[] = [
   { dy: 0, dx: 1, c: '→' },
   { dy: 0, dx: -1, c: '←' },
   { dy: 1, dx: 0, c: '↑' },
   { dy: -1, dx: 0, c: '↓' },
-
   { dy: -1, dx: -1, c: '↖' },
   { dy: -1, dx: 1, c: '↗' },
   { dy: 1, dx: -1, c: '↙' },
   { dy: 1, dx: 1, c: '↘' }
-];
+] as const;
 
-const boardModule = {
-  rows: 0 as number,
-  cols: 0 as number,
-  minLength: 0 as number,
-  board: new Uint8Array(0) as Uint8Array,
-  total: 0 as number,
-  totalPerLength: [] as number[],
-  prepare: function (_rows: number, _cols: number, _minLength: number): void { },
-  iterate: function (_foundCallback: (iter: Iteration) => void): boolean { return false; }
-};
+export class Board {
+  #rows = 0;
+  #cols = 0;
+  #minLength = 0;
+  #board = new Uint8Array(0);
+  #total = 0;
+  #totalPerLength: number[] = [];
+  #iterations: Iteration[] = [];
+  #currentIteration = 0;
 
-// we build a list of all possible iterations to try
-let iterations: Iteration[] = [];
-let currentIteration = 0;
+  /**
+   * Prepares all possible word placements for a given board size
+   */
+  prepare(rows: number, cols: number, minLength: number): void {
+    this.#rows = rows;
+    this.#cols = cols;
+    this.#minLength = minLength;
+    this.#iterations = [];
+    this.#currentIteration = 0;
+    this.#total = 0;
+    this.#totalPerLength = [];
 
-boardModule.prepare = function prepare(rows: number, cols: number, minLength: number): void {
-  boardModule.rows = rows;
-  boardModule.cols = cols;
-  boardModule.minLength = minLength;
-  iterations = [];
-  currentIteration = 0;
-  boardModule.total = 0;
-  boardModule.totalPerLength = [];
+    const maxLength = Math.max(rows, cols);
 
-  for (let x = 0; x < increments.length; x++) {
-    for (let i = 0; i < boardModule.rows; i++) {
-      for (let j = 0; j < boardModule.cols; j++) {
-        for (let len = minLength; len <= Math.max(boardModule.rows, boardModule.cols); len++) {
-          const inc = increments[x];
-          // discard obvious ones
-          if (i + inc.dy * len > boardModule.rows || i + inc.dy * len < -1 ||
-            j + inc.dx * len > boardModule.cols || j + inc.dx * len < -1) {
-            continue;
+    for (const inc of INCREMENTS) {
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          for (let len = minLength; len <= maxLength; len++) {
+            // Discard placements that go out of bounds
+            if (i + inc.dy * len > rows || i + inc.dy * len < -1 ||
+                j + inc.dx * len > cols || j + inc.dx * len < -1) {
+              continue;
+            }
+
+            this.#iterations.push({
+              row: i,
+              col: j,
+              dy: inc.dy,
+              dx: inc.dx,
+              len,
+              c: inc.c
+            });
           }
-          // schedule possible sequences that need to be further verified as valid
-          iterations.push({ row: i, col: j, dy: inc.dy, dx: inc.dx, len: len, c: inc.c });
         }
       }
     }
   }
-};
 
-// processes the next iteration until something is found or there are no more iterations
-// returns true there are more or false if it's finished
-//
-// every time a valid sequence is found, foundCallback is called with {row, col, dx, dy, len, c}
-// (c can be used for drawing, it's a unicode arrow in the direction (dy,dx))
-//
-boardModule.iterate = function iterate(foundCallback: (iter: Iteration) => void): boolean {
-  let found = false;
+  /**
+   * Processes the next iteration and calls the callback if a valid placement is found
+   * @returns true if there are more iterations to process, false if finished
+   */
+  iterate(foundCallback: (iter: Iteration) => void): boolean {
+    let found = false;
 
-  while (!found && currentIteration < iterations.length) {
-    // Test this iteration
-    const iter = iterations[currentIteration];
-    let row = iter.row;
-    let col = iter.col;
-    boardModule.board = new Uint8Array(boardModule.rows! * boardModule.cols!);
+    while (!found && this.#currentIteration < this.#iterations.length) {
+      const iter = this.#iterations[this.#currentIteration];
+      let row = iter.row;
+      let col = iter.col;
+      this.#board = new Uint8Array(this.#rows * this.#cols);
 
-    let len = 0;
-    while (col >= 0 && row >= 0 && col < boardModule.cols! && row < boardModule.rows!) {
-      boardModule.board[row * boardModule.cols! + col] = 1;
-      len++;
-      col += iter.dx;
-      row += iter.dy;
-      if (len === iter.len) {
-        found = true;
-        boardModule.total!++;
-        boardModule.totalPerLength[len] = boardModule.totalPerLength[len] ? boardModule.totalPerLength[len] + 1 : 1;
-        foundCallback(iter);
-        break;
+      let len = 0;
+      while (col >= 0 && row >= 0 && col < this.#cols && row < this.#rows) {
+        this.#board[row * this.#cols + col] = 1;
+        len++;
+        col += iter.dx;
+        row += iter.dy;
+
+        if (len === iter.len) {
+          found = true;
+          this.#total++;
+          this.#totalPerLength[len] = (this.#totalPerLength[len] ?? 0) + 1;
+          foundCallback(iter);
+          break;
+        }
       }
+
+      this.#currentIteration++;
     }
 
-    currentIteration++;
+    return this.#currentIteration < this.#iterations.length;
   }
 
-  return currentIteration < iterations.length;
-};
+  get rows(): number { return this.#rows; }
+  get cols(): number { return this.#cols; }
+  get total(): number { return this.#total; }
+  get totalPerLength(): readonly number[] { return this.#totalPerLength; }
+  get board(): Uint8Array { return this.#board; }
+}
 
-export default boardModule;
+export default new Board();
