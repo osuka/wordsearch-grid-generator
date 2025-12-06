@@ -42,6 +42,7 @@ interface Config {
   maxCols: number;
   desiredLevels: number;
   minLength: number;
+  easyRatio: number;
 }
 
 // Parse command line arguments
@@ -54,8 +55,9 @@ function parseArgs(): Config {
     minCols: 4,
     maxRows: 16,
     maxCols: 12,
-    desiredLevels: 999,
+    desiredLevels: 6000,
     minLength: 4,
+    easyRatio: 0.7,
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -111,6 +113,12 @@ function parseArgs(): Config {
           i++;
         }
         break;
+      case '--easy-ratio':
+        if (nextArg) {
+          config.easyRatio = parseFloat(nextArg);
+          i++;
+        }
+        break;
       case '--help':
       case '-h':
         console.log(`
@@ -125,14 +133,15 @@ Options:
   --min-cols <number>    Minimum number of columns (default: 4)
   --max-rows <number>    Maximum number of rows (default: 16)
   --max-cols <number>    Maximum number of columns (default: 12)
-  --levels <number>      Number of levels to generate (default: 999)
+  --levels <number>      Number of levels to generate (default: 7999)
   --min-length <number>  Minimum word length (default: 4)
+  --easy-ratio <number>  Ratio of easy words (0.0-1.0, default: 0.7)
   --help, -h             Show this help message
 
 Examples:
   node generate-boards.js
   node generate-boards.js --langs EN --levels 100 --seed myCustomSeed
-  node generate-boards.js --max-rows 20 --max-cols 15 --min-length 5
+  node generate-boards.js --max-rows 20 --max-cols 15 --min-length 5 --easy-ratio 0.5
 `);
         process.exit(0);
         break;
@@ -156,6 +165,7 @@ const maxRows: number = config.maxRows;
 const maxCols: number = config.maxCols;
 const desiredLevels: number = config.desiredLevels;
 const minLength: number = config.minLength;
+const easyRatio: number = config.easyRatio;
 
 console.log('Configuration:');
 console.log(`  Languages: ${langs.join(', ')}`);
@@ -163,6 +173,7 @@ console.log(`  Seed: ${seedString}`);
 console.log(`  Board size: ${minRows}x${minCols} to ${maxRows}x${maxCols}`);
 console.log(`  Levels: ${desiredLevels}`);
 console.log(`  Min word length: ${minLength}`);
+console.log(`  Easy ratio: ${easyRatio} (${(easyRatio * 100).toFixed(0)}% easy, ${((1 - easyRatio) * 100).toFixed(0)}% hard)`);
 console.log('');
 
 const maxPossibleLength = Math.max(maxRows, maxCols);
@@ -176,24 +187,6 @@ console.log(seed);
 //
 // t: current time, b: start value, c: change in value, d: duration
 // http://gizma.com/easing/
-function easeInSine(t: number, b: number, c: number, d: number): number {
-  return -c * Math.cos((t / d) * (Math.PI / 2)) + c + b;
-}
-
-function easeInOutCirc(t: number, b: number, c: number, d: number): number {
-  t /= d / 2;
-  if (t < 1) return -c / 2 * (Math.sqrt(1 - t * t) - 1) + b;
-  t -= 2;
-  return c / 2 * (Math.sqrt(1 - t * t) + 1) + b;
-}
-
-function easeInOutQuint(t: number, b: number, c: number, d: number): number {
-  t /= d / 2;
-  if (t < 1) return c / 2 * t * t * t * t * t + b;
-  t -= 2;
-  return c / 2 * (t * t * t * t * t + 2) + b;
-}
-
 function easeOutQuad(t: number, b: number, c: number, d: number): number {
   t /= d;
   return -c * t * (t - 2) + b;
@@ -201,19 +194,19 @@ function easeOutQuad(t: number, b: number, c: number, d: number): number {
 
 const categories = ['common', 'hard', 'all'];
 
-const levels: Level[] = [];
-const firstHardLevel = 100;
-
-for (let l = 0; l < desiredLevels; l++) {
-  const rows = Math.floor(easeOutQuad(l, minRows, maxRows - minRows, desiredLevels)) + 1;
-  const cols = Math.floor(easeOutQuad(l, minCols, maxCols - minCols, desiredLevels)) + 1;
-  levels.push({ rows, cols, cat: l >= firstHardLevel ? 'hard' : 'common' });
-}
-
 // http://stackoverflow.com/a/19303725
 function random(): number {
   const x = Math.sin(seed++) * 10000;
   return x - Math.floor(x);
+}
+
+const levels: Level[] = [];
+
+for (let l = 0; l < desiredLevels; l++) {
+  const rows = Math.floor(easeOutQuad(l, minRows, maxRows - minRows, desiredLevels)) + 1;
+  const cols = Math.floor(easeOutQuad(l, minCols, maxCols - minCols, desiredLevels)) + 1;
+  const cat: 'hard' | 'common' = random() < easyRatio ? 'common' : 'hard';
+  levels.push({ rows, cols, cat });
 }
 
 const allBoards: Record<string, BoardOutput[]> = {};
@@ -239,6 +232,10 @@ for (let l = 0; l < langs.length; l++) {
 
     fs.readFileSync(`./dicts/${lang}_${cat}.txt`).toString().split('\n').forEach(function (word) {
       word = word.trim();
+      // Skip words with capital letters
+      if (/[A-Z]/.test(word)) {
+        return;
+      }
       if (word.indexOf('ñ') === -1 &&
           word.length >= minLength &&
           word.length <= maxPossibleLength) {
@@ -400,7 +397,7 @@ for (let l = 0; l < langs.length; l++) {
   }
 }
 
-let filename = './output/GeneratedBoards.json';
+let filename = './generated/GeneratedBoards.json';
 const s = JSON.stringify(allBoards, null, 2);
 fs.writeFileSync(filename, s);
 console.log('^ File saved: ' + filename);
@@ -408,7 +405,7 @@ console.log('^ Total boards: ' + levels.length);
 
 // the big json file is slow to load, generate also a more compact one
 // this one is just a list of digests of lang+word+wordlength, to be used a set
-filename = './output/GeneratedHashes.bytes';
+filename = './generated/GeneratedHashes.bytes';
 const stream = fs.openSync(filename, 'w');
 
 for (let i = 0; i < binaryHashes.length; i++) {

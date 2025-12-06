@@ -33,8 +33,8 @@ const boardModule = {
   board: new Uint8Array(0) as Uint8Array,
   total: 0 as number,
   totalPerLength: [] as number[],
-  prepare: function (rows: number, cols: number, minLength: number): void { },
-  iterate: function (foundCallback: (iter: Iteration) => void): boolean { return false; }
+  prepare: function (_rows: number, _cols: number, _minLength: number): void { },
+  iterate: function (_foundCallback: (iter: Iteration) => void): boolean { return false; }
 };
 
 // we build a list of all possible iterations to try

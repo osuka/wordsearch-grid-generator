@@ -11,4 +11,4 @@ Desktop.ini
 Icon?
 node_modules/
 dist/
-output/
+generated/

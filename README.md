@@ -6,7 +6,7 @@
 
 Input dictionaries must be in stored in the [dicts](./dicts/) folder, named as `{LANG}_{CATEGORY}.txt`, for categories 'common', 'hard', and 'all'.
 
-These dictionaries are built from various sources, the file [source.txt](./dicts/source.txt).txt details this
+These dictionaries are built from various sources, the file [source.txt](./dicts/source.txt) details this
 
 ### Parameters
 
@@ -18,41 +18,59 @@ These dictionaries are built from various sources, the file [source.txt](./dicts
 | `--min-cols` | `<number>` | Minimum number of columns | `4` |
 | `--max-rows` | `<number>` | Maximum number of rows | `16` |
 | `--max-cols` | `<number>` | Maximum number of columns | `12` |
-| `--levels` | `<number>` | Number of levels to generate | `999` |
+| `--levels` | `<number>` | Number of levels to generate | `7999` |
 | `--min-length` | `<number>` | Minimum word length | `4` |
-  
+| `--easy-ratio` | `<number>` | Ratio of easy words (0.0-1.0) | `0.7` |
+
 ## Running
 
 ```sh
-npm run boards
+# Build and generate boards (requires --seed parameter)
+npm run boards -- --seed myCustomSeed
 
-# also:
-npm run -- boards --help
+# Show help
+npm run boards -- --help
+
+# Custom configuration examples
+npm run boards -- --seed myCustomSeed --langs EN --levels 100
+npm run boards -- --seed myCustomSeed --easy-ratio 0.5 --levels 1000
+npm run boards -- --seed myCustomSeed --max-rows 20 --max-cols 15 --min-length 5
 ```
 
-This will invoke [generate-boards](./src/generate-boards.ts) given a list of board sizes, it outputs a structure that represents a list of "boards" (grids for word search).
+This will invoke [generate-boards](./src/generate-boards.ts) which generates word search puzzle boards.
 
-* Hashed word list generation
-    * All dictionaries are read and a list of 20-byte hashes is built for each word in each language of a supported length (hash(lang+word+wordlength))
-        * The list of possible word hashes is stored in a binary file called `GeneratedHashes.bytes`
-        * This is loaded at runtime and used instead of having the actual dictionaries be a part of the app
+### Word Selection
 
-* Board generation
-    * Each boards is randomized with letters
-    * A "word length" is chosen that fits in the board size
-    * A word of that length is selected from the dictionary
-    * Word is added to the grid, writing over the random letters
-    * A brute force search is performed of all possible words in the board to find any other words that may exist in it in addition to the one we just added
-    * A "board" structure is formed that will hold
-        * board size, word length
-        * an array of letters in ASCII (Uint8Array)
-        * all the words that it contains of the given length
-            * The first one will be the target one, but any other one found will be added too
-            * For each word the actual word is given and then the start point in the grid and the direction (in +1, -1, 0 for each axis)
+Words are selected from three categories in the dictionary files:
+- **common**: Easy, frequently used words
+- **hard**: More difficult, less common words
+- **all**: Fallback when specific categories are exhausted
 
-The output of this script is intended to be the basis for the game.
-* GeneratedHashes_{LANG}.bytes
-* GeneratedBoards_{LANG}.json
+The `--easy-ratio` parameter controls the distribution. For example, `0.7` means 70% of levels will use words from the "common" category and 30% from "hard". This mix is randomized throughout all levels (using the provided seed), rather than having all easy levels followed by all hard levels.
+
+### Hashed Word List Generation
+
+All dictionaries are read and a list of 20-byte SHA1 hashes is built for each word in each language of a supported length using the format `hash(lang+word+wordlength)` (e.g., "ENHELLO5").
+- The list of possible word hashes is stored in `./output/GeneratedHashes.bytes`
+- This is loaded at runtime and used instead of having the actual dictionaries be a part of the app
+
+### Board Generation Process
+
+1. Each board is initialized with random letters
+2. A word length is chosen that fits in the board size
+3. A word of that length is selected from the dictionary based on the easy/hard ratio
+4. The word is placed at a random valid position and direction
+5. A brute force search finds all other dictionary words that exist in the board
+6. A board structure is created containing:
+   - Board dimensions (rows, cols)
+   - Letter grid (concatenated string)
+   - All dictionary words found in the board with their positions and directions
+
+### Output Files
+
+The script generates two files in the `./output/` directory:
+- `GeneratedBoards.json` - All board data for all languages
+- `GeneratedHashes.bytes` - Binary file of SHA1 hashes for word validation
 
 Example GeneratedBoards:
 ```json
@@ -95,19 +113,31 @@ Example GeneratedBoards:
   ]
 }
 ```
-## Experiments
-
-To help with quickly verifying when a word selected is an actual word from the accepted ones, I found the loading of dictionaries in traditional structures very slow. I wanted also to somewhat hide the list of words in use.
+## Development
 
 ```sh
-npm run packwords
-npm run packbloom
-npm run packtrie
-npm run packregex
+# Install dependencies
+npm install
+
+# Lint code
+npm run lint
+
+# Auto-fix linting issues
+npm run lint:fix
+
+# Build (clean, lint, and compile TypeScript)
+npm run build
 ```
 
-[generate-compact-wordlists](./src/generate-compact-wordlists.ts) creates a file called `in_game_wordlist_${lang}.txt` that contains in upper case all the known words between 4 and 16 characters, using as source dictionary files placed in the folder [dicts](./dicts/).
+### Project Structure
 
-[generate-bloom](./src/generate-bloom.ts) generates a bloom filter structure populated with the known words created by generate-compact-wordlists.
-
-[generate-regex](./src/generate-regex.ts) and [generate-trie](./src/generate-trie.ts) generate prefix trees to do the lookup, one using a trie structure and one dumping the trie as a regex.
+```
+.
+├── src/
+│   ├── board.ts              # Board iteration engine for word placement
+│   └── generate-boards.ts    # Main board generator script
+├── dicts/                    # Word dictionaries by language and category
+├── output/                   # Generated board files (created by build)
+├── generated/                # Temporary build artifacts (created by build)
+└── dist/                     # Compiled JavaScript (created by TypeScript compiler)
+```
