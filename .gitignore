@@ -12,3 +12,4 @@ Icon?
 node_modules/
 dist/
 generated/
+coverage/
