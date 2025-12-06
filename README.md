@@ -127,6 +127,18 @@ npm run lint:fix
 
 # Build (clean, lint, and compile TypeScript)
 npm run build
+
+# Run tests
+npm test
+
+# Run tests in watch mode
+npm run test:watch
+
+# Run tests with UI
+npm run test:ui
+
+# Generate test coverage report
+npm run test:coverage
 ```
 
 ### Project Structure
@@ -134,10 +146,28 @@ npm run build
 ```
 .
 ├── src/
-│   ├── board.ts              # Board iteration engine for word placement
-│   └── generate-boards.ts    # Main board generator script
+│   ├── __tests__/            # Unit and integration tests
+│   ├── board.ts              # Board iteration engine (class-based)
+│   ├── board-generator.ts    # Core board generation logic
+│   ├── cli.ts                # Command-line argument parsing
+│   ├── easing.ts             # Easing functions for level progression
+│   ├── file-writer.ts        # File I/O operations
+│   ├── generate-boards.ts    # Main entry point
+│   ├── random.ts             # Seeded random number generator
+│   ├── types.ts              # TypeScript type definitions
+│   └── word-loader.ts        # Dictionary loading logic
 ├── dicts/                    # Word dictionaries by language and category
-├── output/                   # Generated board files (created by build)
-├── generated/                # Temporary build artifacts (created by build)
-└── dist/                     # Compiled JavaScript (created by TypeScript compiler)
+├── generated/                # Generated board files (created by build)
+├── dist/                     # Compiled JavaScript (created by TypeScript compiler)
+└── vitest.config.ts          # Test configuration
 ```
+
+### Testing
+
+The project includes comprehensive unit and integration tests using Vitest:
+
+- **41 test cases** covering all core functionality
+- Tests for deterministic random generation
+- Board placement logic validation
+- Integration tests for complete workflows
+- See [src/__tests__/README.md](src/__tests__/README.md) for details

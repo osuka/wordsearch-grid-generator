@@ -8,15 +8,22 @@
     "@types/unidecode": "^1.1.0",
     "@typescript-eslint/eslint-plugin": "^8.48.1",
     "@typescript-eslint/parser": "^8.48.1",
+    "@vitest/coverage-v8": "^4.0.15",
+    "@vitest/ui": "^4.0.15",
     "eslint": "^9.39.1",
     "typescript": "^5.9.3",
-    "unidecode": "^1.1.0"
+    "unidecode": "^1.1.0",
+    "vitest": "^4.0.15"
   },
   "scripts": {
     "info": "echo 'npm as a build tool'",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "build": "rm -rf generated dist && mkdir generated && npm run lint && tsc",
-    "boards": "npm run build && node ./dist/src/generate-boards.js"
+    "boards": "npm run build && node ./dist/src/generate-boards.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest run --coverage"
   }
 }

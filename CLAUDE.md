@@ -8,6 +8,8 @@ This is a word search puzzle board generator written in TypeScript that creates 
 
 The project uses TypeScript for type safety and better code maintainability. All source files are in the `src/` directory and compile to JavaScript in the `dist/` directory. The generator supports configurable difficulty through an easy/hard word ratio parameter.
 
+The codebase follows modern 2025 TypeScript best practices with comprehensive test coverage using Vitest.
+
 ## Common Commands
 
 ### Building and Setup
@@ -38,17 +40,65 @@ npm run lint:fix               # Auto-fix linting issues
 npx eslint <file>              # Lint specific file
 ```
 
+### Testing
+```bash
+npm test                       # Run all tests
+npm run test:watch             # Run tests in watch mode
+npm run test:ui                # Run tests with interactive UI
+npm run test:coverage          # Generate coverage report
+npx vitest run <file>          # Run specific test file
+```
+
 ## Architecture
 
-### Core Board Generation System
+The codebase is organized into focused modules following the Single Responsibility Principle:
 
-**src/board.ts** - The board iteration engine
-- Written in TypeScript with exported interfaces (`Increment`, `Iteration`)
+### Core Modules
+
+**src/types.ts** - Type definitions
+- All TypeScript interfaces and types
+- Extensive use of `readonly` for immutability
+- Shared across all modules
+
+**src/board.ts** - Board iteration engine
+- ES2022 class with private fields (`#`)
 - Defines 8 possible directions for word placement (horizontal, vertical, diagonal)
 - `prepare(rows, cols, minLength)` - Initializes all possible word positions and lengths
 - `iterate(foundCallback)` - Processes each possible word placement position sequentially
 - Uses Uint8Array to represent which cells are occupied by the current word being tested
 - Pre-calculates all valid iterations upfront rather than generating them on-demand
+
+**src/random.ts** - Seeded random number generator
+- Encapsulated as a class for better OOP design
+- Uses MD5 hash of seed string for initialization
+- Provides deterministic random sequences for reproducible board generation
+
+**src/easing.ts** - Easing functions
+- Mathematical functions for smooth level progression
+- Currently uses easeOutQuad for board size distribution
+
+**src/cli.ts** - Command-line interface
+- Argument parsing isolated from business logic
+- Validation and error handling
+- Help message generation
+
+**src/word-loader.ts** - Dictionary loading
+- Reads and processes word files from `./dicts/`
+- Filters and normalizes words
+- Generates SHA1 hashes for word validation
+
+**src/board-generator.ts** - Board generation logic
+- Pure functions for board creation
+- Word placement and validation
+- Finding all dictionary words in generated boards
+
+**src/file-writer.ts** - File I/O operations
+- Separated from business logic
+- Writes JSON boards and binary hash files
+
+**src/generate-boards.ts** - Main orchestration
+- Entry point that coordinates all modules
+- Clean, readable workflow
 
 **src/generate-boards.ts** - Main board generator
 - Generates configurable number of levels (default 7999) with board sizes from 4x4 to 16x12 using easing functions
@@ -126,6 +176,15 @@ The board generator accepts the following parameters:
 **Type Declarations**
 - All TypeScript files export proper interfaces for better IDE support
 - Custom interfaces defined for board iterations, levels, and output structures
+- Extensive use of readonly modifiers for immutability
+- Type-only imports for better tree-shaking
+
+**Testing**
+- Comprehensive test suite using Vitest (modern Jest alternative)
+- 41 test cases covering unit and integration scenarios
+- Tests located in `src/__tests__/`
+- High coverage of pure functions and class methods
+- Tests verify deterministic behavior and reproducibility
 
 ## Important Notes
 
