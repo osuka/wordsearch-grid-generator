@@ -2,7 +2,10 @@ import board from './board.js';
 import type { SeededRandom } from './random.js';
 import type { WordsByCategory, Dictionary, BoardOutput, WordPosition, Iteration } from './types.js';
 
-const VALID_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const VALID_LETTERS: { [lang: string] : string; } = {
+  'ES': 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ',
+  'EN': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+};
 
 interface GenerateBoardParams {
   readonly lang: string;
@@ -50,7 +53,7 @@ export function generateBoard(params: GenerateBoardParams): BoardOutput {
   const dest = possible[pos];
 
   // Create grid with random letters
-  const grid = createRandomGrid(rows, cols, random);
+  const grid = createRandomGrid(rows, cols, random, lang);
 
   // Place the word
   placeWord(grid, word, dest);
@@ -125,13 +128,15 @@ function groupByLength(iterations: readonly Iteration[]): Record<number, WordPos
   return result;
 }
 
-function createRandomGrid(rows: number, cols: number, random: SeededRandom): string[][] {
+function createRandomGrid(rows: number, cols: number, random: SeededRandom, lang: string): string[][] {
   const grid: string[][] = [];
+  const langLetters = VALID_LETTERS[lang];
 
   for (let i = 0; i < rows; i++) {
     grid[i] = [];
     for (let j = 0; j < cols; j++) {
-      grid[i].push(VALID_LETTERS[Math.floor(random.next() * VALID_LETTERS.length)]);
+      const letra = langLetters[Math.floor(random.next() * langLetters.length)];
+      grid[i].push(letra);
     }
   }
 

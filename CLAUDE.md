@@ -26,6 +26,11 @@ npm run boards -- --seed test --easy-ratio 0.5           # 50/50 mix of easy and
 npm run boards -- --help                                  # Show all available options
 ```
 
+### Compact Wordlist Generation
+```bash
+npm run packwords              # Generate compact wordlist files for in-game use
+```
+
 ### TypeScript Development
 ```bash
 npx tsc                        # Compile TypeScript to JavaScript (outputs to dist/)
@@ -100,6 +105,13 @@ The codebase is organized into focused modules following the Single Responsibili
 - Entry point that coordinates all modules
 - Clean, readable workflow
 
+**src/generate-compact-wordlists.ts** - Compact wordlist generator
+- Generates simplified word lists for in-game word validation
+- Reads all dictionaries (common, hard, all) for each language
+- Filters and normalizes words (removes accents, converts to uppercase)
+- Outputs consolidated text files to `./generated/in_game_wordlist_{LANG}.txt`
+- One word per line format for easy loading
+
 **src/generate-boards.ts** - Main board generator
 - Generates configurable number of levels (default 7999) with board sizes from 4x4 to 16x12 using easing functions
 - Uses seeded random (MD5-based) for reproducible board generation
@@ -113,8 +125,8 @@ The codebase is organized into focused modules following the Single Responsibili
   5. Randomly places the target word
   6. Fills remaining cells with random letters
   7. Validates and records all dictionary words that appear at the target word length
-- Outputs to `./output/GeneratedBoards.json`
-- Also generates SHA1 hashes of all possible words to `./output/GeneratedHashes.bytes`
+- Outputs to `./generated/GeneratedBoards.json`
+- Also generates SHA1 hashes of all possible words to `./generated/GeneratedHashes.bytes`
 
 ### Command Line Parameters
 
@@ -189,7 +201,7 @@ The board generator accepts the following parameters:
 ## Important Notes
 
 - Project configured as ES module (package.json has `"type": "module"`)
-- Board generation outputs to `./output/` directory
+- Board generation outputs to `./generated/` directory
 - All word processing excludes words containing 'ñ'
 - Word length constraints: 4 (or --min-length) to max(rows, cols) with absolute max of 16
 - The seeded random (MD5-based) ensures reproducible board generation across runs with the same seed
