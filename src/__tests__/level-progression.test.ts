@@ -6,7 +6,7 @@ import { validateConfig } from '../cli.js';
 import type { Config } from '../types.js';
 
 const config: Config = { langs: ['EN'], seedString: 'groups', minRows: 4, minCols: 4,
-  maxRows: 16, maxCols: 12, desiredLevels: 6000, minLength: 4, easyRatio: 0.7 };
+  maxRows: 16, maxCols: 12, desiredLevels: 3000, minLength: 4, easyRatio: 0.7 };
 const plan = (overrides: Partial<Config> = {}) =>
   generateLevels({ ...config, ...overrides }, new SeededRandom('groups'));
 
@@ -18,7 +18,7 @@ describe('group progression', () => {
 
   it('grows groups and gives every group a final boss and accurate progress', () => {
     const levels = plan();
-    expect(levels).toHaveLength(6000);
+    expect(levels).toHaveLength(3000);
     expect(levels.filter(l => l.groupBoard === 1).slice(0, 6).map(l => l.groupSize))
       .toEqual([3, 3, 4, 4, 5, 5]);
     for (const level of levels) {
@@ -41,6 +41,14 @@ describe('group progression', () => {
         expect(current.rows * current.cols).toBeLessThan(previous.rows * previous.cols);
       }
     }
+  });
+
+  it('keeps normal words short and reserves longer words for bosses', () => {
+    const levels = plan();
+    expect(levels.filter(l => !l.isBoss).every(l => l.wordLength >= 4 && l.wordLength <= 8)).toBe(true);
+    expect(levels.every(l => l.wordLength <= 10)).toBe(true);
+    expect(new Set(levels.slice(-100).map(l => l.wordLength)).size).toBeGreaterThanOrEqual(4);
+    expect(levels.some(l => l.isBoss && l.wordLength === 10)).toBe(true);
   });
 
   it('is deterministic and early groups do not depend on campaign length', () => {
@@ -75,6 +83,13 @@ describe('dictionary-aware progression', () => {
     expect(selectWordLength(5, 4, 6, words, new Set())).toBe(6);
     expect(selectWordLength(6, 4, 6, words, new Set(['PUZZLE']))).toBe(4);
     expect(() => selectWordLength(6, 4, 6, words, new Set(['PUZZLE', 'WORD']))).toThrow();
+  });
+
+  it('spreads vocabulary use before a preferred length is exhausted', () => {
+    const words = { common: { 4: ['WORD', 'TEST'], 6: ['PUZZLE', 'BOARDS'] } };
+    expect(selectWordLength(6, 4, 6, words, new Set(['PUZZLE']))).toBe(6);
+    const depleted = { common: { 4: ['WORD'], 6: ['PUZZLE', 'BOARDS', 'LETTER', 'SEARCH'] } };
+    expect(selectWordLength(6, 4, 6, depleted, new Set(['PUZZLE', 'BOARDS', 'LETTER']))).toBe(4);
   });
 
   it('generates a complete group with the planned word lengths and valid word paths', () => {

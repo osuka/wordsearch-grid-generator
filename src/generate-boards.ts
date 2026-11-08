@@ -31,12 +31,18 @@ function main(): void {
     console.log(`\n=== Processing language: ${lang} ===\n`);
 
     // Load words for this language
-    const { words, dict, maxActualLength, binaryHashes, testWordHashes } = loadWordsForLanguage(
+    const { targetWords: words, targetDict: dict, maxActualLength, binaryHashes, testWordHashes } = loadWordsForLanguage(
       lang,
       config.minLength,
       maxPossibleLength,
       visitedWords
     );
+
+    const targetMax = Math.min(16, maxPossibleLength, Math.max(10, config.minLength));
+    const capacity = Object.keys(dict).filter(word => word.length <= targetMax).length;
+    if (capacity < config.desiredLevels) {
+      throw new Error(`${lang}: requested ${config.desiredLevels} boards but only ${capacity} familiar unused targets fit lengths ${config.minLength}-${targetMax}. Reduce --levels or add reviewed EXTRA words.`);
+    }
 
     allBinaryHashes.push(...binaryHashes);
     allTestWordHashes += testWordHashes;
@@ -51,7 +57,7 @@ function main(): void {
       const { rows, cols, cat, group, isBoss } = levels[level];
       const wordLength = selectWordLength(
         levels[level].wordLength, config.minLength,
-        Math.min(16, maxActualLength, Math.max(rows, cols)), words, usedWords
+        Math.min(isBoss ? targetMax : Math.max(8, config.minLength), maxActualLength, Math.max(rows, cols)), words, usedWords
       );
 
       const board = generateBoard({

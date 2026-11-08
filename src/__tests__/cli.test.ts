@@ -73,7 +73,7 @@ describe('CLI argument parsing', () => {
     expect(config.minCols).toBe(4);
     expect(config.maxRows).toBe(16);
     expect(config.maxCols).toBe(12);
-    expect(config.desiredLevels).toBe(6000);
+    expect(config.desiredLevels).toBe(3000);
     expect(config.minLength).toBe(4);
     expect(config.easyRatio).toBe(0.7);
   });

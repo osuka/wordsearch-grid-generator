@@ -1,0 +1,15 @@
+# Locally maintained additions. One word per line; # starts a comment line.
+vape
+
+# Familiar target vocabulary missing from the externally sourced common list.
+kangaroo
+sunshine
+playground
+rainbow
+backpack
+pancake
+popcorn
+snowman
+cupcake
+toothbrush
+watermelon

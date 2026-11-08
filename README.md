@@ -8,6 +8,24 @@ Input dictionaries must be in stored in the [dicts](./dicts/) folder, named as `
 
 These dictionaries are built from various sources, the file [source.txt](./dicts/source.txt) details this
 
+### Local word overrides
+
+Keep the externally sourced dictionaries unchanged. Maintain editorial changes in:
+
+- `dicts/{LANG}_extra.txt`: familiar additions, such as `vape` in English.
+- `dicts/{LANG}_removed.txt`: exact words to exclude, such as `obdurate` or `esplenomegalia`.
+
+Both files are optional. Use one word per line; blank lines and lines starting with `#` are ignored. Case and accents are normalized. Entries containing ñ or non-letter characters are excluded. Lists are deduplicated. Removals take precedence over additions and apply to every dictionary category, targets, recorded board matches, validation hashes and compact word lists. Removing a word means the game will no longer accept it after its validation data is refreshed.
+
+The initial removal lists are editorial seed lists, not an exhaustive classification of the external dictionaries. Add more entries as the vocabulary is reviewed. The target policy below also prevents unreviewed broad-dictionary entries from being selected just because they are not explicitly banned.
+
+After editing either file, regenerate both outputs and copy the updated data into the game:
+
+```sh
+npm run boards -- --seed group-validation
+npm run packwords
+```
+
 ### Parameters
 
 | Option | Type | Description | Default |
@@ -18,7 +36,7 @@ These dictionaries are built from various sources, the file [source.txt](./dicts
 | `--min-cols` | `<number>` | Minimum number of columns | `4` |
 | `--max-rows` | `<number>` | Maximum number of rows | `16` |
 | `--max-cols` | `<number>` | Maximum number of columns | `12` |
-| `--levels` | `<number>` | Number of levels to generate | `6000` |
+| `--levels` | `<number>` | Number of levels to generate | `3000` |
 | `--min-length` | `<number>` | Minimum word length | `4` |
 | `--easy-ratio` | `<number>` | Ratio of easy words (0.0-1.0) | `0.7` |
 
@@ -52,12 +70,11 @@ This will invoke [generate-compact-wordlists](./src/generate-compact-wordlists.t
 
 ### Word Selection
 
-Words are selected from three categories in the dictionary files:
-- **common**: Easy, frequently used words
-- **hard**: More difficult, less common words
-- **all**: Fallback when specific categories are exhausted
+Targets are selected only from the existing `common` dictionary plus local `EXTRA` additions, after applying `REMOVED`. The harder target pool is the intersection of these familiar words with the external `hard` list. `--easy-ratio` biases selection within these pools; it never enables an unreviewed broad-dictionary fallback. Bosses favor the harder familiar pool, falling back to other familiar words where necessary.
 
-`--easy-ratio` controls the preference for common words: group openings favor common words, later boards increasingly use hard words, and bosses prefer hard words. `1` keeps every board common and `0` keeps every board hard, subject to dictionary fallback. It is a difficulty bias, not an exact fraction of the output.
+The broad `all` dictionary remains available for accepting valid player discoveries, minus removals. Board `contains` lists only familiar eligible matches of the selected length; incidental obscure words are not presented as goals. All nonremoved valid words remain in the validation hashes and compact word lists, including legitimate discoveries not listed in `contains`.
+
+Targets are never reused within a language/run. The default is 3,000 boards. Generation checks vocabulary capacity and fails with guidance to reduce `--levels` or add reviewed extra words if the requested number cannot be met. It never fills a quota with obscure targets.
 
 ### Groups and progression
 
@@ -67,9 +84,9 @@ Groups have 3, 3, 4, 4, 5, 5, ... boards, capped at 10. `--levels` still counts 
 
 This replaces the previous flat board arrays. Consumers should read `data[language][groupIndex].boards[boardIndex]`.
 
-The first default group is 4×4 with four-letter words, 5×5 with five-letter words, then a 6×6 boss with six-letter words. Each group ramps grid dimensions and word length, followed by an easier opening to the next group. Peaks increase every two groups for dimensions and every three groups for word lengths, up to the configured bounds (word lengths are capped at 16). Even late groups retain a smaller opening and a larger finale where bounds allow. Difficulty timing does not stretch when requesting more boards.
+The first default group is 4×4 with four-letter words, 5×5 with five-letter words, then a 6×6 boss with six-letter words. Group openings cycle between short and medium lengths instead of permanently drifting upward. Normal boards use 4–8-letter targets; bosses occasionally reach 9–10 letters. Grid peaks still grow every two groups, bounded by the configured dimensions, and late groups retain easier openings.
 
-The plan is shared across languages. When a language has no unused target at the planned length, generation chooses the closest available length that fits the grid (ties prefer longer words). Word selection tries the requested category, then `all`, then the other category. Targets are not reused within a language. Sparse or exhausted dictionaries can soften a boss's word challenge; its grid remains the group's largest. If no playable unused targets remain, generation fails with an explicit error.
+These length bounds use the default `--min-length 4`; an explicitly higher minimum raises the ceiling as necessary, up to 16. Lengths must fit the grid. The plan is shared across languages, while actual lengths depend on remaining familiar words. Selection prefers the planned length but penalizes depleted length pools, spreading vocabulary use across the run rather than exhausting medium words early. Ties prefer longer words. A boss's word may be shorter than planned when vocabulary is limited; its grid remains the group's largest.
 
 Seeds remain reproducible for the same inputs, dictionaries and generator version. This progression change intentionally produces different boards from earlier versions. Scoring and game presentation remain the responsibility of the consuming game.
 
@@ -86,13 +103,14 @@ While generating the boards, all dictionaries are read and a list of 20-byte SHA
 1. Plan groups with increasing grid dimensions, word lengths and final bosses.
 2. Select an unused word at the planned length, falling back when the dictionary requires it.
 3. Fill the grid with random letters and place the target at a valid random position.
-4. Find all dictionary words of the selected length in the grid.
+4. Find all familiar eligible words of the selected length in the grid.
 5. Write board dimensions, letters, word positions and group metadata.
 
 ### Output Files
 
-The board generation script generates two files in the `./generated/` directory:
-- `GeneratedBoards.json` - All board data for all languages
+The board generation script generates three files in the `./generated/` directory:
+- `GeneratedBoards.json` - Formatted board data for inspection
+- `GeneratedBoards.minimized.json` - The same board data without formatting whitespace, for consumption by the game
 - `GeneratedHashes.bytes` - Binary file of SHA1 hashes for word validation
 
 The compact wordlist generation script generates:
@@ -167,7 +185,8 @@ npm run test:coverage
 │   ├── generate-compact-wordlists.ts # Compact wordlist generator
 │   ├── random.ts                    # Seeded random number generator
 │   ├── types.ts                     # TypeScript type definitions
-│   └── word-loader.ts               # Dictionary loading logic
+│   ├── word-loader.ts               # Dictionary and familiar-target pools
+│   └── word-overrides.ts            # Local EXTRA and REMOVED word lists
 ├── dicts/                    # Word dictionaries by language and category
 ├── generated/                # Generated board files (created by build)
 ├── dist/                     # Compiled JavaScript (created by TypeScript compiler)

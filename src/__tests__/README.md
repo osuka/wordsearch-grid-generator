@@ -36,6 +36,15 @@ This directory contains comprehensive unit and integration tests for the word se
   - Deterministic output
   - Used word tracking
 
+- **extra-words.test.ts** - Local editorial overlays and target eligibility
+  - Optional lists, case/accent normalization and deduplication
+  - REMOVED precedence over categories and EXTRA, including hashes
+  - Broad dictionary validation kept separate from familiar target pools
+
+- **level-progression.test.ts** - Groups and vocabulary distribution
+  - 3,000-board progression with short normal words and occasional longer bosses
+  - Inventory-aware word lengths and unique-target fallback
+
 ### Integration Tests
 
 - **integration.test.ts** - End-to-end workflow tests

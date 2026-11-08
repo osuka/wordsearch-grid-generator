@@ -22,7 +22,7 @@ npm run build                  # Clean, lint, and compile TypeScript (removes di
 ```bash
 npm run boards -- --seed myCustomSeed                    # Generate word search boards (required --seed parameter)
 npm run boards -- --seed test --langs EN --levels 100    # Generate 100 English boards
-npm run boards -- --seed test --easy-ratio 0.5           # 50/50 mix of easy and hard words
+npm run boards -- --seed test --easy-ratio 0.5           # Adjust familiar-word difficulty bias
 npm run boards -- --help                                  # Show all available options
 ```
 
@@ -100,6 +100,7 @@ The codebase is organized into focused modules following the Single Responsibili
 **src/file-writer.ts** - File I/O operations
 - Separated from business logic
 - Writes JSON boards and binary hash files
+- Writes both formatted `GeneratedBoards.json` and whitespace-free `GeneratedBoards.minimized.json` for the game, with identical data
 
 **src/generate-boards.ts** - Main orchestration
 - Entry point that coordinates all modules
@@ -115,7 +116,9 @@ The codebase is organized into focused modules following the Single Responsibili
 **src/level-progression.ts** - Group progression
 - Plans short arcs independently of the total requested number of boards
 - Groups contain 3, 3, 4, 4, ... boards, capped at 10; the last group may be shorter
-- Each group ramps grid size and word length and ends with an explicit boss
+- Each group ramps grid size and ends with an explicit boss; word lengths cycle rather than growing indefinitely
+- Normal targets are 4–8 letters; occasional bosses reach 9–10 (defaults). Default run: 3,000 unique targets per language
+- Spread vocabulary use across lengths; fail explicitly rather than reuse targets or fall back to obscure words
 - The next group starts easier; both dimensions and word lengths stay within configured bounds
 - See README.md for the output contract and dictionary fallback behavior
 
@@ -133,7 +136,7 @@ The board generator accepts the following parameters:
 - `--min-cols <number>` - Minimum board columns (default: 4)
 - `--max-rows <number>` - Maximum board rows (default: 16)
 - `--max-cols <number>` - Maximum board columns (default: 12)
-- `--levels <number>` - Number of levels to generate (default: 6000)
+- `--levels <number>` - Number of levels to generate (default: 3000)
 - `--min-length <number>` - Minimum word length (default: 4)
 - `--easy-ratio <number>` - Ratio of easy words, 0.0-1.0 (default: 0.7)
 
@@ -173,6 +176,11 @@ interface GroupBoardOutput {
 
 - `./dicts/` contains word lists for EN and ES languages
 - Each language has three categories: `common`, `hard`, `all`
+- Optional `dicts/{LANG}_extra.txt` holds local additions, merged into `all` by both generation pipelines via `src/word-overrides.ts`
+- Optional `dicts/{LANG}_removed.txt` removes normalized exact words from every category, including EXTRA, hashes and compact lists
+- Targets and board `contains` use common words plus EXTRA; hard targets must also belong to that familiar pool
+- Broad dictionary words remain accepted unless explicitly removed; never use them as an unreviewed target fallback
+- Keep external lists unchanged; regenerate boards, hashes and compact word lists after either overlay changes
 - Special files like `mas-frecuentes-*.txt` (Spanish frequency lists)
 - `corncob_lowercase.txt` (English common words)
 - EOWL dictionary in `./dicts/eowl/` subdirectory

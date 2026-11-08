@@ -62,3 +62,14 @@ mas-frecuentes-9.txt: 8000-90000 palabras mas comunes
 mas-frecuentes-10.txt: 9000-10000 palabras mas comunes
 mas-frecuentes-11.txt: 10000-15000 palabras mas comunes
 mas-frecuentes-12.txt: 15000-20000 palabras mas comunes
+
+EN_extra.txt (and optional {LANG}_extra.txt files)
+  Locally maintained additions, separate from external sources.
+  One word per line, case-insensitive; blank lines and # comment lines ignored.
+  Loaded automatically into the all category, validation hashes and compact word lists.
+
+{LANG}_removed.txt
+  Local editorial removals, separate from external sources; exact normalized words.
+  Applied to all categories and EXTRA entries before selecting targets, finding board matches,
+  generating validation hashes or generating compact lists. Removals override additions.
+  Targets use common words plus EXTRA; the broad dictionary remains for validation only.

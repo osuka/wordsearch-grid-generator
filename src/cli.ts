@@ -12,9 +12,9 @@ Options:
   --min-cols <number>    Minimum number of columns (default: 4)
   --max-rows <number>    Maximum number of rows (default: 16)
   --max-cols <number>    Maximum number of columns (default: 12)
-  --levels <number>      Number of levels to generate (default: 6000)
+  --levels <number>      Number of levels to generate (default: 3000)
   --min-length <number>  Minimum word length (default: 4)
-  --easy-ratio <number>  Ratio of easy words (0.0-1.0, default: 0.7)
+  --easy-ratio <number>  Preference for easier familiar words (0.0-1.0, default: 0.7)
   --help, -h             Show this help message
 
 Examples:
@@ -32,7 +32,7 @@ export function parseArgs(): Config {
   let minCols = 4;
   let maxRows = 16;
   let maxCols = 12;
-  let desiredLevels = 6000;
+  let desiredLevels = 3000;
   let minLength = 4;
   let easyRatio = 0.7;
 
@@ -131,7 +131,7 @@ export function printConfig(config: Config): void {
   console.log(`  Board size: ${config.minRows}x${config.minCols} to ${config.maxRows}x${config.maxCols}`);
   console.log(`  Levels: ${config.desiredLevels}`);
   console.log(`  Min word length: ${config.minLength}`);
-  console.log(`  Easy ratio: ${config.easyRatio} (${(config.easyRatio * 100).toFixed(0)}% easy, ${((1 - config.easyRatio) * 100).toFixed(0)}% hard)`);
+  console.log(`  Easy-word preference: ${config.easyRatio}`);
   console.log('');
 }
 

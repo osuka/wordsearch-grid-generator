@@ -31,6 +31,7 @@ export function generateBoard(params: GenerateBoardParams): BoardOutput {
     throw new Error('Could not find an unused word! Not enough possible words');
   }
   usedWords.add(word);
+  console.log(`- Target: ${word}`);
 
   // Find all valid placements for this word length
   const validIterations: Iteration[] = [];
@@ -96,19 +97,23 @@ function selectWord(
   return null;
 }
 
-/** Prefer the planned length, then the closest playable length with unused words. */
+/** Prefer the planned length while spreading use across finite vocabulary pools. */
 export function selectWordLength(
   desired: number, min: number, max: number,
   words: WordsByCategory, usedWords: Set<string>
 ): number {
-  const lengths = Array.from({ length: Math.max(0, max - min + 1) }, (_, i) => min + i);
-  lengths.sort((a, b) => Math.abs(a - desired) - Math.abs(b - desired) || b - a);
-  for (const length of lengths) {
-    if (Object.values(words).some(category =>
-      category[length]?.some(word => !usedWords.has(word)))) {
-      return length;
+  const candidates: { length: number; score: number }[] = [];
+  for (let length = min; length <= max; length++) {
+    const pool = new Set(Object.values(words).flatMap(category => category[length] ?? []));
+    const remaining = [...pool].filter(word => !usedWords.has(word)).length;
+    if (remaining > 0) {
+      // Avoid exhausting all medium words early and leaving a short-word tail.
+      const depletionPenalty = 2 * (pool.size / remaining - 1);
+      candidates.push({ length, score: Math.abs(length - desired) + depletionPenalty });
     }
   }
+  candidates.sort((a, b) => a.score - b.score || b.length - a.length);
+  if (candidates.length > 0) return candidates[0].length;
   throw new Error(`No unused words remain at lengths ${min}-${max}`);
 }
 

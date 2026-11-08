@@ -16,10 +16,13 @@ export function generateLevels(config: Config, random: SeededRandom): Level[] {
       const progress = groupSize === 1 ? 1 : index / (groupSize - 1);
       const rows = ramp(config.minRows, config.maxRows, progress);
       const cols = ramp(config.minCols, config.maxCols, progress);
-      const maxLength = Math.min(16, Math.max(rows, cols),
-        config.minLength + 2 + Math.floor((group - 1) / 3));
-      const wordLength = ramp(config.minLength, maxLength, progress);
       const isBoss = index === groupSize - 1;
+      const lengthCeiling = Math.min(16, Math.max(rows, cols),
+        config.minLength + 2 + Math.floor((group - 1) / 4),
+        Math.max(config.minLength, isBoss ? (group % 4 === 0 ? 10 : 9) : 8));
+      // Cycle through short-to-medium words instead of drifting to 14–16 letters.
+      const startLength = Math.min(lengthCeiling, config.minLength + (group - 1) % 3);
+      const wordLength = Math.round(startLength + (lengthCeiling - startLength) * progress);
       // Keep explicit all-easy/all-hard settings; otherwise bias bosses to hard words.
       const hardChance = config.easyRatio === 1 ? 0 : isBoss ? 1
         : config.easyRatio === 0 ? 1 : (1 - config.easyRatio) * progress;

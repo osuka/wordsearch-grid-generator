@@ -1,0 +1,16 @@
+# Familiar additions, separate from externally sourced dictionaries.
+mariposa
+elefante
+jirafa
+canguro
+pinguino
+delfin
+zanahoria
+manzana
+naranja
+platano
+fresa
+mochila
+cuaderno
+arcoiris
+paraguas

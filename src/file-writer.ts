@@ -9,11 +9,14 @@ export function writeBoards(
   totalLevels: number
 ): void {
   const filename = path.join(OUTPUT_DIR, 'GeneratedBoards.json');
+  const minimizedFilename = path.join(OUTPUT_DIR, 'GeneratedBoards.minimized.json');
   const json = JSON.stringify(allBoards, null, 2);
 
   fs.writeFileSync(filename, json);
+  fs.writeFileSync(minimizedFilename, JSON.stringify(allBoards));
 
   console.log(`^ File saved: ${filename}`);
+  console.log(`^ File saved: ${minimizedFilename}`);
   console.log(`^ Total boards: ${totalLevels}`);
 }
 
