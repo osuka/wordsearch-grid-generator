@@ -12,7 +12,7 @@ Options:
   --min-cols <number>    Minimum number of columns (default: 4)
   --max-rows <number>    Maximum number of rows (default: 16)
   --max-cols <number>    Maximum number of columns (default: 12)
-  --levels <number>      Number of levels to generate (default: 7999)
+  --levels <number>      Number of levels to generate (default: 6000)
   --min-length <number>  Minimum word length (default: 4)
   --easy-ratio <number>  Ratio of easy words (0.0-1.0, default: 0.7)
   --help, -h             Show this help message
@@ -55,43 +55,43 @@ export function parseArgs(): Config {
         break;
       case '--min-rows':
         if (nextArg) {
-          minRows = parseInt(nextArg, 10);
+          minRows = Number(nextArg);
           i++;
         }
         break;
       case '--min-cols':
         if (nextArg) {
-          minCols = parseInt(nextArg, 10);
+          minCols = Number(nextArg);
           i++;
         }
         break;
       case '--max-rows':
         if (nextArg) {
-          maxRows = parseInt(nextArg, 10);
+          maxRows = Number(nextArg);
           i++;
         }
         break;
       case '--max-cols':
         if (nextArg) {
-          maxCols = parseInt(nextArg, 10);
+          maxCols = Number(nextArg);
           i++;
         }
         break;
       case '--levels':
         if (nextArg) {
-          desiredLevels = parseInt(nextArg, 10);
+          desiredLevels = Number(nextArg);
           i++;
         }
         break;
       case '--min-length':
         if (nextArg) {
-          minLength = parseInt(nextArg, 10);
+          minLength = Number(nextArg);
           i++;
         }
         break;
       case '--easy-ratio':
         if (nextArg) {
-          easyRatio = parseFloat(nextArg);
+          easyRatio = Number(nextArg);
           i++;
         }
         break;
@@ -108,6 +108,8 @@ export function parseArgs(): Config {
     console.log(HELP_TEXT);
     process.exit(1);
   }
+
+  validateConfig({ minRows, minCols, maxRows, maxCols, desiredLevels, minLength, easyRatio });
 
   return {
     langs,
@@ -131,4 +133,22 @@ export function printConfig(config: Config): void {
   console.log(`  Min word length: ${config.minLength}`);
   console.log(`  Easy ratio: ${config.easyRatio} (${(config.easyRatio * 100).toFixed(0)}% easy, ${((1 - config.easyRatio) * 100).toFixed(0)}% hard)`);
   console.log('');
+}
+
+export function validateConfig(config: Pick<Config,
+  'minRows' | 'minCols' | 'maxRows' | 'maxCols' | 'desiredLevels' | 'minLength' | 'easyRatio'>): void {
+  for (const [name, value] of Object.entries(config)) {
+    if (!Number.isFinite(value) || (name !== 'easyRatio' && (!Number.isInteger(value) || value < 1))) {
+      throw new Error(`${name} must be a positive integer (easyRatio must be finite)`);
+    }
+  }
+  if (config.minRows > config.maxRows || config.minCols > config.maxCols) {
+    throw new Error('Minimum dimensions must not exceed maximum dimensions');
+  }
+  if (config.minLength > Math.min(16, Math.max(config.minRows, config.minCols))) {
+    throw new Error('Minimum word length must fit the smallest board and be at most 16');
+  }
+  if (config.easyRatio < 0 || config.easyRatio > 1) {
+    throw new Error('easyRatio must be between 0 and 1');
+  }
 }

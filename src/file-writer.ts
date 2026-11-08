@@ -1,11 +1,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type { BoardOutput } from './types.js';
+import type { GroupOutput } from './types.js';
 
 const OUTPUT_DIR = './generated';
 
 export function writeBoards(
-  allBoards: Record<string, readonly BoardOutput[]>,
+  allBoards: Record<string, readonly GroupOutput[]>,
   totalLevels: number
 ): void {
   const filename = path.join(OUTPUT_DIR, 'GeneratedBoards.json');

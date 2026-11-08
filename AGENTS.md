@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to coding agents working in this repository.
 
 ## Overview
 
@@ -8,14 +8,14 @@ This is a word search puzzle board generator written in TypeScript that creates 
 
 The project uses TypeScript for type safety and better code maintainability. All source files are in the `src/` directory and compile to JavaScript in the `dist/` directory. The generator supports configurable difficulty through an easy/hard word ratio parameter.
 
-The codebase follows modern 2025 TypeScript best practices with comprehensive test coverage using Vitest.
+The codebase follows strict TypeScript with comprehensive test coverage using Vitest.
 
 ## Common Commands
 
 ### Building and Setup
 ```bash
 npm install                    # Install dependencies
-npm run build                  # Clean, lint, and compile TypeScript (removes generated/ and dist/)
+npm run build                  # Clean, lint, and compile TypeScript (removes dist/)
 ```
 
 ### Board Generation
@@ -80,7 +80,7 @@ The codebase is organized into focused modules following the Single Responsibili
 
 **src/easing.ts** - Easing functions
 - Mathematical functions for smooth level progression
-- Currently uses easeOutQuad for board size distribution
+- Retained mathematical utilities; group progression lives in src/level-progression.ts
 
 **src/cli.ts** - Command-line interface
 - Argument parsing isolated from business logic
@@ -112,21 +112,17 @@ The codebase is organized into focused modules following the Single Responsibili
 - Outputs consolidated text files to `./generated/in_game_wordlist_{LANG}.txt`
 - One word per line format for easy loading
 
+**src/level-progression.ts** - Group progression
+- Plans short arcs independently of the total requested number of boards
+- Groups contain 3, 3, 4, 4, ... boards, capped at 10; the last group may be shorter
+- Each group ramps grid size and word length and ends with an explicit boss
+- The next group starts easier; both dimensions and word lengths stay within configured bounds
+- See README.md for the output contract and dictionary fallback behavior
+
 **src/generate-boards.ts** - Main board generator
-- Generates configurable number of levels (default 7999) with board sizes from 4x4 to 16x12 using easing functions
-- Uses seeded random (MD5-based) for reproducible board generation
-- Configurable easy/hard word ratio (default 0.7 = 70% easy, 30% hard)
-- Reads words from `./dicts/{LANG}_{category}.txt` files (categories: common, hard, all)
-- For each level:
-  1. Randomly determines if level uses easy (common) or hard words based on `--easy-ratio`
-  2. Randomly selects word length based on board dimensions
-  3. Chooses unused word from the appropriate dictionary category
-  4. Uses board.ts to find all valid placements
-  5. Randomly places the target word
-  6. Fills remaining cells with random letters
-  7. Validates and records all dictionary words that appear at the target word length
-- Outputs to `./generated/GeneratedBoards.json`
-- Also generates SHA1 hashes of all possible words to `./generated/GeneratedHashes.bytes`
+- Coordinates shared level plans with per-language dictionaries and unused-word tracking
+- Outputs an array of group entities per language; each group contains its boards
+- Generates word hashes using the existing game validation format
 
 ### Command Line Parameters
 
@@ -137,7 +133,7 @@ The board generator accepts the following parameters:
 - `--min-cols <number>` - Minimum board columns (default: 4)
 - `--max-rows <number>` - Maximum board rows (default: 16)
 - `--max-cols <number>` - Maximum board columns (default: 12)
-- `--levels <number>` - Number of levels to generate (default: 7999)
+- `--levels <number>` - Number of levels to generate (default: 6000)
 - `--min-length <number>` - Minimum word length (default: 4)
 - `--easy-ratio <number>` - Ratio of easy words, 0.0-1.0 (default: 0.7)
 
@@ -146,17 +142,27 @@ The board generator accepts the following parameters:
 
 ### Key Data Structures
 
-**Board representation** (from generate-boards.js output):
-```javascript
-{
-  rows: number,
-  cols: number,
-  letters: string,           // concatenated row-major grid
-  contains: {
-    "WORD": [{x, y, dx, dy}] // all found dictionary words and their positions
-  }
+**Output representation** (GeneratedBoards.json):
+```typescript
+Record<string, readonly GroupOutput[]> // keyed by language (EN, ES)
+
+interface GroupOutput {
+  group: number; // 1-based group number
+  boards: readonly GroupBoardOutput[];
+}
+
+interface GroupBoardOutput {
+  isBoss: boolean;
+  wordLength: number; // actual selected word length
+  rows: number;
+  cols: number;
+  letters: string; // concatenated row-major grid
+  contains: Record<string, readonly WordPosition[]>;
 }
 ```
+
+- Derive group size from `boards.length` and board position from its array index.
+- `groupBoard` and `groupSize` are internal planning fields and are not serialized.
 
 **Word hash format** (for GeneratedHashes.bytes):
 - SHA1 hash of `${LANG}${WORD}${WORD_LENGTH}` (e.g., "ENHELLO5")
@@ -193,7 +199,7 @@ The board generator accepts the following parameters:
 
 **Testing**
 - Comprehensive test suite using Vitest (modern Jest alternative)
-- 41 test cases covering unit and integration scenarios
+- Unit and integration tests cover core generation and group progression
 - Tests located in `src/__tests__/`
 - High coverage of pure functions and class methods
 - Tests verify deterministic behavior and reproducibility
@@ -205,7 +211,15 @@ The board generator accepts the following parameters:
 - All word processing excludes words containing 'ñ'
 - Word length constraints: 4 (or --min-length) to max(rows, cols) with absolute max of 16
 - The seeded random (MD5-based) ensures reproducible board generation across runs with the same seed
-- Easy/hard word distribution is randomized throughout levels, not sequential (all easy then all hard)
+- Easy/hard selection is weighted by group progress; bosses prefer hard words unless --easy-ratio is 1
 - TypeScript compilation happens via `npm run build` or `npx tsc`
 - Source files are in `src/*.ts`, compiled files in `dist/src/*.js`
 - The `--seed` parameter is mandatory for board generation
+
+## Dependency maintenance
+
+- Use Node 26 (`nvm use`) and npm; keep package-lock.json and pnpm-lock.yaml synchronized when dependencies change.
+- Run npm audit after upgrades and fix vulnerable transitive packages as well as direct dependencies.
+- Respect TypeScript peer compatibility with typescript-eslint; do not force unsupported major upgrades.
+- Run npm run build and npm test after generator or dependency changes.
+- Preserve deterministic generation for a fixed seed and configuration. Progression changes intentionally change the boards associated with existing seeds.

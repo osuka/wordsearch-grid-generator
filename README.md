@@ -18,7 +18,7 @@ These dictionaries are built from various sources, the file [source.txt](./dicts
 | `--min-cols` | `<number>` | Minimum number of columns | `4` |
 | `--max-rows` | `<number>` | Maximum number of rows | `16` |
 | `--max-cols` | `<number>` | Maximum number of columns | `12` |
-| `--levels` | `<number>` | Number of levels to generate | `7999` |
+| `--levels` | `<number>` | Number of levels to generate | `6000` |
 | `--min-length` | `<number>` | Minimum word length | `4` |
 | `--easy-ratio` | `<number>` | Ratio of easy words (0.0-1.0) | `0.7` |
 
@@ -57,7 +57,21 @@ Words are selected from three categories in the dictionary files:
 - **hard**: More difficult, less common words
 - **all**: Fallback when specific categories are exhausted
 
-The `--easy-ratio` parameter controls the distribution. For example, `0.7` means 70% of levels will use words from the "common" category and 30% from "hard". This mix is randomized throughout all levels (using the provided seed), rather than having all easy levels followed by all hard levels.
+`--easy-ratio` controls the preference for common words: group openings favor common words, later boards increasingly use hard words, and bosses prefer hard words. `1` keeps every board common and `0` keeps every board hard, subject to dictionary fallback. It is a difficulty bias, not an exact fraction of the output.
+
+### Groups and progression
+
+Each language contains an ordered array of group entities. Each group has a 1-based `group` number and a `boards` array. Boards include `isBoss` and the actual `wordLength`, alongside dimensions, letters and word positions.
+
+Groups have 3, 3, 4, 4, 5, 5, ... boards, capped at 10. `--levels` still counts individual boards; a partial final group contains only the remaining boards and ends with a boss. Derive group size from `group.boards.length` and display progress as `(boardIndex + 1) / group.boards.length`. Group metadata is not repeated on individual boards.
+
+This replaces the previous flat board arrays. Consumers should read `data[language][groupIndex].boards[boardIndex]`.
+
+The first default group is 4×4 with four-letter words, 5×5 with five-letter words, then a 6×6 boss with six-letter words. Each group ramps grid dimensions and word length, followed by an easier opening to the next group. Peaks increase every two groups for dimensions and every three groups for word lengths, up to the configured bounds (word lengths are capped at 16). Even late groups retain a smaller opening and a larger finale where bounds allow. Difficulty timing does not stretch when requesting more boards.
+
+The plan is shared across languages. When a language has no unused target at the planned length, generation chooses the closest available length that fits the grid (ties prefer longer words). Word selection tries the requested category, then `all`, then the other category. Targets are not reused within a language. Sparse or exhausted dictionaries can soften a boss's word challenge; its grid remains the group's largest. If no playable unused targets remain, generation fails with an explicit error.
+
+Seeds remain reproducible for the same inputs, dictionaries and generator version. This progression change intentionally produces different boards from earlier versions. Scoring and game presentation remain the responsibility of the consuming game.
 
 ### Hashed Word List Generation
 
@@ -69,15 +83,11 @@ While generating the boards, all dictionaries are read and a list of 20-byte SHA
 
 ### Board Generation Process
 
-1. Each board is initialized with random letters
-2. A word length is chosen that fits in the board size
-3. A word of that length is selected from the dictionary based on the easy/hard ratio
-4. The word is placed at a random valid position and direction
-5. A brute force search finds all other dictionary words that exist in the board
-6. A board structure is created containing:
-   - Board dimensions (rows, cols)
-   - Letter grid (concatenated string)
-   - All dictionary words found in the board with their positions and directions
+1. Plan groups with increasing grid dimensions, word lengths and final bosses.
+2. Select an unused word at the planned length, falling back when the dictionary requires it.
+3. Fill the grid with random letters and place the target at a valid random position.
+4. Find all dictionary words of the selected length in the grid.
+5. Write board dimensions, letters, word positions and group metadata.
 
 ### Output Files
 
@@ -89,52 +99,35 @@ The compact wordlist generation script generates:
 - `in_game_wordlist_EN.txt` - All valid English words (one per line)
 - `in_game_wordlist_ES.txt` - All valid Spanish words (one per line)
 
-Example GeneratedBoards:
+Example GeneratedBoards (a one-board campaign):
 ```json
 {
   "EN": [
     {
-      "rows": 5,
-      "cols": 5,
-      "letters": "STWVFBIJIYEPOSTGATBCORFFG",
-      "contains": {
-        "POST": [
-          {
-            "x": 1,
-            "y": 2,
-            "dx": 1,
-            "dy": 0
+      "group": 1,
+      "boards": [
+        {
+          "rows": 6,
+          "cols": 6,
+          "isBoss": true,
+          "wordLength": 6,
+          "letters": "PUZZLEABCDEFGHIJKLMNOPQRSTUVWXYZABCD",
+          "contains": {
+            "PUZZLE": [{ "x": 0, "y": 0, "dx": 1, "dy": 0 }]
           }
-        ]
-      }
-    },
-    ...
-  ],
-  "ES": [
-    {
-      "rows": 5,
-      "cols": 5, 
-      "letters": "ABCPNUKIKEWQMCNKQVKAARYVX",
-      "contains": {
-        "NENA": [
-          {
-            "x": 4,
-            "y": 0,
-            "dx": 0,
-            "dy": 1
-          }
-        ]
-      }
-    },
-    ...
+        }
+      ]
+    }
   ]
 }
 ```
+
 ## Development
 
 ```sh
-# Install dependencies
-npm install
+# Use the project Node version and install locked dependencies
+nvm use
+npm ci
 
 # Lint code
 npm run lint
@@ -167,7 +160,8 @@ npm run test:coverage
 │   ├── board.ts                     # Board iteration engine (class-based)
 │   ├── board-generator.ts           # Core board generation logic
 │   ├── cli.ts                       # Command-line argument parsing
-│   ├── easing.ts                    # Easing functions for level progression
+│   ├── easing.ts                    # Mathematical easing utilities
+│   ├── level-progression.ts         # Group planning and difficulty arcs
 │   ├── file-writer.ts               # File I/O operations
 │   ├── generate-boards.ts           # Main entry point for board generation
 │   ├── generate-compact-wordlists.ts # Compact wordlist generator
@@ -184,8 +178,14 @@ npm run test:coverage
 
 The project includes comprehensive unit and integration tests using Vitest:
 
-- **41 test cases** covering all core functionality
+- Unit and integration tests covering core functionality and group progression
 - Tests for deterministic random generation
 - Board placement logic validation
 - Integration tests for complete workflows
 - See [src/__tests__/README.md](src/__tests__/README.md) for details
+
+### Dependency security
+
+Node 26 is required. The toolchain uses Vitest 5 and TypeScript 6; TypeScript 7 is currently outside the ESLint parser's supported peer range. Both lockfiles include the dependency refresh. A temporary `minimatch` override selects 11.0.1 or later because ESLint's transitive 10.x range is affected by [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249). Remove the override once upstream ranges include a patched release. Keep npm `overrides` and the overrides in `pnpm-workspace.yaml` aligned.
+
+Run `npm audit`, `npm run build` and `npm test` when upgrading dependencies.

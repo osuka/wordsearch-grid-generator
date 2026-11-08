@@ -41,7 +41,7 @@ describe('CLI argument parsing', () => {
     process.argv = [
       'node', 'script.js',
       '--seed', 'test',
-      '--min-rows', '5',
+      '--min-rows', '6',
       '--max-cols', '20',
       '--levels', '100',
       '--min-length', '6',
@@ -49,7 +49,7 @@ describe('CLI argument parsing', () => {
     const { parseArgs } = await import('../cli.js');
     const config = parseArgs();
 
-    expect(config.minRows).toBe(5);
+    expect(config.minRows).toBe(6);
     expect(config.maxCols).toBe(20);
     expect(config.desiredLevels).toBe(100);
     expect(config.minLength).toBe(6);

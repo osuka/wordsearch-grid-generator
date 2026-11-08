@@ -87,29 +87,29 @@ function selectWord(
   usedWords: Set<string>,
   random: SeededRandom
 ): string | null {
-  let cat: 'common' | 'hard' | 'all' = category;
-  const maxAttempts = 100000;
-
-  for (let attempts = 0; attempts < maxAttempts; attempts++) {
-    // Fall back to 'all' if we've tried too many times
-    if (attempts > (words[cat][length]?.length ?? 0)) {
-      cat = 'all';
-    }
-
-    const availableWords = words[cat][length];
-    if (!availableWords || availableWords.length === 0) {
-      continue;
-    }
-
-    const wordIndex = Math.floor(random.next() * availableWords.length);
-    const word = availableWords[wordIndex];
-
-    if (!usedWords.has(word)) {
-      return word;
+  for (const cat of [category, 'all', category === 'common' ? 'hard' : 'common']) {
+    const available = (words[cat]?.[length] ?? []).filter(word => !usedWords.has(word));
+    if (available.length > 0) {
+      return available[Math.floor(random.next() * available.length)];
     }
   }
-
   return null;
+}
+
+/** Prefer the planned length, then the closest playable length with unused words. */
+export function selectWordLength(
+  desired: number, min: number, max: number,
+  words: WordsByCategory, usedWords: Set<string>
+): number {
+  const lengths = Array.from({ length: Math.max(0, max - min + 1) }, (_, i) => min + i);
+  lengths.sort((a, b) => Math.abs(a - desired) - Math.abs(b - desired) || b - a);
+  for (const length of lengths) {
+    if (Object.values(words).some(category =>
+      category[length]?.some(word => !usedWords.has(word)))) {
+      return length;
+    }
+  }
+  throw new Error(`No unused words remain at lengths ${min}-${max}`);
 }
 
 function groupByLength(iterations: readonly Iteration[]): Record<number, WordPosition[]> {

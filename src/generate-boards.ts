@@ -1,11 +1,11 @@
 import * as crypto from 'crypto';
 import { parseArgs, printConfig } from './cli.js';
 import { SeededRandom } from './random.js';
-import { easeOutQuad } from './easing.js';
+import { generateLevels } from './level-progression.js';
 import { loadWordsForLanguage } from './word-loader.js';
-import { generateBoard } from './board-generator.js';
+import { generateBoard, selectWordLength } from './board-generator.js';
 import { writeBoards, writeHashes } from './file-writer.js';
-import type { Level, BoardOutput, Config } from './types.js';
+import type { GroupOutput, GroupBoardOutput } from './types.js';
 
 function main(): void {
   const config = parseArgs();
@@ -22,10 +22,9 @@ function main(): void {
   const levels = generateLevels(config, random);
 
   // Process each language
-  const allBoards: Record<string, BoardOutput[]> = {};
+  const allBoards: Record<string, GroupOutput[]> = {};
   const allBinaryHashes: Buffer[] = [];
   const visitedWords = new Set<string>();
-  const usedWords = new Set<string>();
   let allTestWordHashes = '';
 
   for (const lang of config.langs) {
@@ -44,12 +43,16 @@ function main(): void {
 
     // Generate boards for each level
     allBoards[lang] = [];
+    const usedWords = new Set<string>();
+
+    let groupBoards: GroupBoardOutput[] = [];
 
     for (let level = 0; level < levels.length; level++) {
-      const { rows, cols, cat } = levels[level];
-      const wordLength = Math.floor(
-        random.next() * (Math.min(maxActualLength, rows, cols) - config.minLength)
-      ) + config.minLength;
+      const { rows, cols, cat, group, isBoss } = levels[level];
+      const wordLength = selectWordLength(
+        levels[level].wordLength, config.minLength,
+        Math.min(16, maxActualLength, Math.max(rows, cols)), words, usedWords
+      );
 
       const board = generateBoard({
         lang,
@@ -63,33 +66,17 @@ function main(): void {
         random
       });
 
-      allBoards[lang].push(board);
+      if (allBoards[lang][allBoards[lang].length - 1]?.group !== group) {
+        groupBoards = [];
+        allBoards[lang].push({ group, boards: groupBoards });
+      }
+      groupBoards.push({ ...board, isBoss, wordLength });
     }
   }
 
   // Write output files
   writeBoards(allBoards, levels.length);
   writeHashes(allBinaryHashes, allTestWordHashes);
-}
-
-function generateLevels(config: Config, random: SeededRandom): Level[] {
-  const levels: Level[] = [];
-
-  for (let l = 0; l < config.desiredLevels; l++) {
-    const rows = Math.floor(
-      easeOutQuad(l, config.minRows, config.maxRows - config.minRows, config.desiredLevels)
-    ) + 1;
-
-    const cols = Math.floor(
-      easeOutQuad(l, config.minCols, config.maxCols - config.minCols, config.desiredLevels)
-    ) + 1;
-
-    const cat: 'hard' | 'common' = random.next() < config.easyRatio ? 'common' : 'hard';
-
-    levels.push({ rows, cols, cat });
-  }
-
-  return levels;
 }
 
 // Run the main function

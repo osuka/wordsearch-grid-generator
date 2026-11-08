@@ -29,7 +29,25 @@ export interface BoardOutput {
 
 export type Category = 'common' | 'hard' | 'all';
 
-export interface Level {
+export interface GroupProgress {
+  readonly group: number;
+  readonly groupBoard: number;
+  readonly groupSize: number;
+  readonly isBoss: boolean;
+}
+
+export interface GroupBoardOutput extends BoardOutput {
+  readonly isBoss: boolean;
+  readonly wordLength: number;
+}
+
+export interface GroupOutput {
+  readonly group: number;
+  readonly boards: readonly GroupBoardOutput[];
+}
+
+export interface Level extends GroupProgress {
+  readonly wordLength: number;
   readonly rows: number;
   readonly cols: number;
   readonly cat: Exclude<Category, 'all'>;
